@@ -2,7 +2,7 @@
 
 **Lemon Squeezy stops taking payments on 31 March 2027 ([its notice](https://www.lemonsqueezy.com/blog/saying-goodbye-to-lemon-squeezy)). keystall sells your downloads and software licences from your own server, on your own Stripe account, with no platform fee, and keeps your customers' licence keys working.**
 
-You get a storefront, Stripe Checkout, file delivery, receipts, licence keys with activation limits, and licence endpoints that answer exactly like Lemon Squeezy's (and Gumroad's verify call), so your app moves by changing one base URL. Your existing products, orders, keys and activations come with you through an importer. One process, one SQLite file.
+You get a storefront, Stripe Checkout, file delivery, receipts, licence keys with activation limits, and licence endpoints that answer exactly like Lemon Squeezy's (and Gumroad's licence calls), so your app moves by changing one base URL. Your existing products, orders, keys and activations come with you through an importer. One process, one SQLite file.
 
 > **Early development.** Everything below is built and covered by tests, which run against a fake Stripe that signs its webhooks the way Stripe does, and against response shapes recorded from Lemon Squeezy's and Gumroad's API documentation. keystall has not yet taken a payment on a real Stripe account, sent mail through a real SMTP server, imported a real Lemon Squeezy or Gumroad account, or been run from its Docker image. Try it in Stripe's test mode first, keep the import dry runs on, and import before 31 March 2027, while Lemon Squeezy's API still answers.
 
@@ -16,7 +16,7 @@ Lemon Squeezy closed sign-ups on 16 November 2026 and stops processing payments 
 - **Payments on your Stripe account.** Buyers pay on Stripe Checkout, hosted by Stripe; card details never touch your server. Test mode unless you switch to live on purpose. Stripe Tax is one setting away. Free orders (a 100% code, or pay what you want from zero) skip Stripe.
 - **Fulfilment that can't happen twice.** Webhooks are verified by signature; each event's object is read back from Stripe and applied once, in whatever order events arrive. Refunds, chargebacks, renewals, failed renewals and cancellations are followed through to keys and downloads.
 - **Delivery.** Files on disk or in any S3-compatible bucket, behind signed links that expire, with a download limit per order. Receipts through your own SMTP server (or printed to the log while you develop). Buyers get fresh links and their keys any time from a page reached by an emailed sign-in link, where they can also free a seat.
-- **Licences.** Keys per order, activation limits with instance IDs, expiry for fixed-length licences and for subscriptions that end. Endpoints compatible with Lemon Squeezy's licence API and Gumroad's verify call.
+- **Licences.** Keys per order, activation limits with instance IDs, expiry for fixed-length licences and for subscriptions that end. Endpoints compatible with Lemon Squeezy's licence API and Gumroad's licence calls.
 - **Moving in.** `keystall import lemonsqueezy` and `keystall import gumroad`, both dry runs first.
 - **API first.** Every page uses the JSON API described in [`openapi.json`](openapi.json). The `keystall` CLI and an MCP server for agents (read-only by default) use the same operations, generated from the same table. Every change can run as a dry run.
 - **Pages.** A storefront, product pages, a buyer's page and seller pages. Light and dark, phone-friendly, no JavaScript, no third-party scripts, styles or fonts. A buy button for your own website that needs no script.
@@ -101,7 +101,7 @@ GUMROAD_ACCESS_TOKEN=... keystall import gumroad          # products and every s
 keystall import gumroad --csv Sales.csv                   # or the sales CSV from Gumroad's dashboard
 ```
 
-Add `--yes` to import. Each sale becomes an order; its licence key keeps its text, its use count and whether it is disabled. Running it again applies later refunds, chargebacks and disabled keys to sales it imported before. Apps that call Gumroad's `POST /v2/licenses/verify` switch by changing the base URL from `https://api.gumroad.com` to your shop. The CSV has no product IDs, only permalinks, so apps verifying keys from a CSV import must send `product_permalink`.
+Add `--yes` to import. Each sale becomes an order; its licence key keeps its text, its use count and whether it is disabled. Running it again applies later refunds, chargebacks and disabled keys to sales it imported before. Apps that call Gumroad's `POST /v2/licenses/verify` switch by changing the base URL from `https://api.gumroad.com` to your shop; servers that call its enable, disable or decrement calls also swap their Gumroad access token for one of your API tokens. The CSV has no product IDs, only permalinks, so apps verifying keys from a CSV import must send `product_permalink`.
 
 ## The licence API
 
@@ -134,9 +134,17 @@ Checked field by field against [Lemon Squeezy's licence API documentation](https
 - Lemon Squeezy allows 60 calls a minute in all; keystall allows 120 a minute per address and 60 per key.
 - Subscription keys: past-due, incomplete and paused subscriptions block new activations (validation still passes); subscriptions that Stripe marks canceled, unpaid or incomplete-expired make the key expired.
 
-### Gumroad's verify call
+### Gumroad's licence calls
 
-`POST /v2/licenses/verify` with `product_id` (or the older `product_permalink`), `license_key` and `increment_uses_count`, answering `{ success, uses, purchase }` or 404 `{ success: false, message }`, as [Gumroad documents it](https://gumroad.com/api). The `purchase` object carries the fields apps check (`product_id`, `permalink`, `email`, `license_key`, `refunded`, `disputed`, `chargebacked`, `subscription_ended_at`, `subscription_cancelled_at`, `subscription_failed_at`, `sale_id`, `sale_timestamp`, `price`, `currency`, `quantity`, `variants`) but not Gumroad's seller, card, referrer or location details. A disabled key answers 404. Gumroad's other licence calls (enable, disable, decrement uses) are not provided: use the seller pages or the API.
+`POST /v2/licenses/verify` with `product_id` (or the older `product_permalink`), `license_key` and `increment_uses_count`, answering `{ success, uses, purchase }` or 404 `{ success: false, message }`, as [Gumroad documents it](https://gumroad.com/api). The `purchase` object carries the fields apps check (`product_id`, `permalink`, `email`, `license_key`, `refunded`, `disputed`, `chargebacked`, `subscription_ended_at`, `subscription_cancelled_at`, `subscription_failed_at`, `sale_id`, `sale_timestamp`, `price`, `currency`, `quantity`, `variants`) but not Gumroad's seller, card, referrer or location details. A disabled key answers 404.
+
+Gumroad's calls for a seller's own servers answer with the same `{ success, uses, purchase }`, given `product_id` (or `product_permalink`), `license_key` and an `access_token`, which here is one of your API tokens (Settings), in the body or as `Authorization: Bearer ks_…`:
+
+- `PUT /v2/licenses/disable` disables the key, as the seller pages do; `verify` then answers 404.
+- `PUT /v2/licenses/enable` enables it again. A full refund or a chargeback still keeps it disabled.
+- `PUT /v2/licenses/decrement_uses_count` takes one off `uses`, never below 0.
+
+Without a valid token they answer 401 `{ success: false, message }`, and they send no CORS headers: the token belongs on a server, not in a web page.
 
 ## API, CLI and MCP
 

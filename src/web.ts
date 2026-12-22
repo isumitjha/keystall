@@ -4,7 +4,7 @@ import type { Api, CallResult } from "./api.ts";
 import { localPath, newSecret } from "./auth.ts";
 import type { Principal } from "./core/context.ts";
 import { authorizeDownload } from "./core/delivery.ts";
-import { gumroadVerify, lsLicence } from "./core/licences.ts";
+import { type GumroadAction, gumroadManage, gumroadVerify, lsLicence } from "./core/licences.ts";
 import { orderByRef, purchasesJson, syncSession } from "./core/orders.ts";
 import { signIn } from "./core/sellers.ts";
 import { receiveWebhook } from "./core/webhooks.ts";
@@ -178,6 +178,8 @@ export class Web {
         const licence = /^\/v1\/licenses\/(activate|validate|deactivate)$/.exec(path);
         if (licence) return this.compat(v, licence[1] as "activate" | "validate" | "deactivate");
         if (path === "/v2/licenses/verify") return this.compat(v, "gumroad");
+        const manage = /^\/v2\/licenses\/(enable|disable|decrement_uses_count)$/.exec(path);
+        if (manage) return this.gumroadManage(v, manage[1] as GumroadAction);
         let segments: string[];
         try {
             segments = path.split("/").filter(Boolean).map(decodeURIComponent);
@@ -388,13 +390,8 @@ export class Web {
         return json(r.status, r.data);
     }
 
-    private async compat(
-        v: Visit,
-        kind: "activate" | "validate" | "deactivate" | "gumroad",
-    ): Promise<Response> {
-        if (v.req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-        if (v.req.method !== "POST")
-            return json(405, { error: "method not allowed" }, { ...CORS, allow: "POST" });
+    /** A licence call's fields: the query string, then a form-encoded or JSON body. */
+    private async compatParams(v: Visit): Promise<Record<string, unknown> | null> {
         const params: Record<string, unknown> = Object.fromEntries(v.url.searchParams);
         const type = v.req.headers.get("content-type") ?? "";
         const body = await v.req.text();
@@ -407,11 +404,23 @@ export class Web {
                             params[k] = typeof val === "string" ? val : String(val);
                 }
             } catch {
-                return json(400, { error: "the body is not valid JSON" }, CORS);
+                return null;
             }
         } else {
             for (const [k, val] of new URLSearchParams(body)) params[k] = val;
         }
+        return params;
+    }
+
+    private async compat(
+        v: Visit,
+        kind: "activate" | "validate" | "deactivate" | "gumroad",
+    ): Promise<Response> {
+        if (v.req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+        if (v.req.method !== "POST")
+            return json(405, { error: "method not allowed" }, { ...CORS, allow: "POST" });
+        const params = await this.compatParams(v);
+        if (params === null) return json(400, { error: "the body is not valid JSON" }, CORS);
         try {
             const r =
                 kind === "gumroad"
@@ -430,6 +439,33 @@ export class Web {
                 );
             throw err;
         }
+    }
+
+    /**
+     * Gumroad's calls for the seller's own servers. They carry an access token, here one of the
+     * seller's API tokens, so browsers get no CORS headers: the token must not be in a web page.
+     */
+    private async gumroadManage(v: Visit, action: GumroadAction): Promise<Response> {
+        if (v.req.method !== "PUT") return notAllowed("PUT");
+        const params = await this.compatParams(v);
+        if (params === null) return json(400, { error: "the body is not valid JSON" });
+        const auth = v.req.headers.get("authorization") ?? "";
+        const token = auth.startsWith("Bearer ")
+            ? auth.slice(7).trim()
+            : String(params.access_token ?? "");
+        const sellerId = this.ctx.auth.apiTokenSeller(token);
+        if (sellerId === null) {
+            try {
+                this.ctx.limiter.take("licenceIp", ipKey(v.ip));
+            } catch (err) {
+                if (!(err instanceof ApiError)) throw err;
+                const wait = { "retry-after": String(err.retryAfter ?? 60) };
+                return json(err.status, { success: false, message: err.message }, wait);
+            }
+            return json(401, { success: false, message: "The access token is not valid." });
+        }
+        const r = gumroadManage(this.ctx, sellerId, action, params);
+        return json(r.status, r.body);
     }
 
     private download(v: Visit, ref: string, file: string): Response {

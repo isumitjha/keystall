@@ -441,6 +441,64 @@ export function buildOpenApi(serverUrl = "http://localhost:8080"): Record<string
             },
         },
     };
+    const manage = (operationId: string, summary: string, description: string) => ({
+        put: {
+            operationId,
+            summary,
+            description: `${description} For the seller's own servers: access_token is one of the seller's API tokens, in the body or as a bearer token.`,
+            tags: ["licences"],
+            security: [{ bearer: [] }],
+            requestBody: form({
+                access_token: { description: "An API token (ks_…)", required: false },
+                product_id: {
+                    description: "The product's Gumroad ID (or this shop's product ID)",
+                    required: false,
+                },
+                product_permalink: {
+                    description: "Older alternative to product_id",
+                    required: false,
+                },
+                license_key: { description: "The licence key", required: true },
+            }),
+            responses: {
+                "200": {
+                    description: "Done",
+                    content: {
+                        "application/json": {
+                            schema: obj({ success: bool, uses: int, purchase: { type: "object" } }),
+                        },
+                    },
+                },
+                "401": {
+                    description: "No valid access token",
+                    content: {
+                        "application/json": { schema: obj({ success: bool, message: str }) },
+                    },
+                },
+                "404": {
+                    description: "No such key for this product",
+                    content: {
+                        "application/json": { schema: obj({ success: bool, message: str }) },
+                    },
+                },
+            },
+        },
+    });
+    paths["/v2/licenses/enable"] = manage(
+        "gumroadEnable",
+        "Enable a licence key (Gumroad compatible)",
+        "Gumroad's enable call. A refund or chargeback still keeps the key disabled.",
+    );
+    paths["/v2/licenses/disable"] = manage(
+        "gumroadDisable",
+        "Disable a licence key (Gumroad compatible)",
+        "Gumroad's disable call: verify then answers 404 for the key.",
+    );
+    paths["/v2/licenses/decrement_uses_count"] = manage(
+        "gumroadDecrementUsesCount",
+        "Take one off a licence key's uses (Gumroad compatible)",
+        "Gumroad's decrement_uses_count call. Uses never go below 0.",
+    );
     paths["/stripe/webhook"] = {
         post: {
             operationId: "stripeWebhook",
