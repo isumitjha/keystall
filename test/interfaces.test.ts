@@ -238,6 +238,23 @@ describe("configuration", () => {
             ConfigError,
         );
         expect(() => loadConfig({ KEYSTALL_S3_BUCKET: "b" })).toThrow(/ACCESS_KEY_ID/);
+        const domain = (value: string) =>
+            loadConfig({
+                KEYSTALL_STRIPE_SECRET_KEY: "sk_test_abc123",
+                KEYSTALL_STRIPE_CHECKOUT_DOMAIN: value,
+            }).stripe?.checkoutDomain;
+        expect(test.stripe?.checkoutDomain).toBeNull();
+        expect(domain("Pay.Example.com")).toBe("pay.example.com");
+        for (const bad of [
+            "https://pay.example.com",
+            "pay.example.com/c",
+            "pay.example.com:443",
+            "localhost",
+            "pay..example.com",
+            "-pay.example.com",
+        ]) {
+            expect(() => domain(bad), bad).toThrow(/KEYSTALL_STRIPE_CHECKOUT_DOMAIN/);
+        }
         const dir = mkdtempSync(join(tmpdir(), "keystall-secret-"));
         writeFileSync(join(dir, "key"), "sk_test_fromfile1\n");
         expect(

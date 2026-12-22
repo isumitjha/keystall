@@ -18,15 +18,15 @@ import { isStripeId } from "./stripe.ts";
 import { STYLE } from "./style.ts";
 
 // No scripts at all; styles only from this server; forms post here, and the buy form's answer
-// may redirect to Stripe's hosted Checkout (form-action applies to that redirect too).
-const SECURITY_HEADERS: Record<string, string> = {
-    "content-security-policy":
-        "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'; base-uri 'none'",
+// may redirect to Stripe's hosted Checkout, on Stripe's domain or the shop's own Checkout domain
+// (form-action applies to that redirect too).
+const securityHeaders = (checkoutOrigins: string[]): Record<string, string> => ({
+    "content-security-policy": `default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self' ${checkoutOrigins.join(" ")}; frame-ancestors 'none'; base-uri 'none'`,
     "x-content-type-options": "nosniff",
     "referrer-policy": "same-origin",
     "x-frame-options": "DENY",
     "cross-origin-opener-policy": "same-origin",
-};
+});
 
 // Apps call the licence endpoints from anywhere, browsers included; no cookies are involved.
 const CORS: Record<string, string> = {
@@ -88,6 +88,8 @@ export class Web {
     private readonly baseUrl: string;
     private readonly log: (message: string) => void;
     private readonly openapi: string;
+    private readonly checkoutOrigins: string[];
+    private readonly securityHeaders: Record<string, string>;
 
     constructor(o: WebOptions) {
         this.api = o.api;
@@ -96,6 +98,12 @@ export class Web {
         this.secure = this.origin.startsWith("https:");
         this.log = o.log ?? (() => {});
         this.openapi = JSON.stringify(buildOpenApi(o.baseUrl), null, 2);
+        const domain = o.api.ctx.shop.checkoutDomain;
+        this.checkoutOrigins = [
+            "https://checkout.stripe.com",
+            ...(domain === null ? [] : [`https://${domain}`]),
+        ];
+        this.securityHeaders = securityHeaders(this.checkoutOrigins);
     }
 
     private get ctx() {
@@ -142,7 +150,7 @@ export class Web {
                 });
             }
         }
-        for (const [k, val] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, val);
+        for (const [k, val] of Object.entries(this.securityHeaders)) res.headers.set(k, val);
         if (this.secure) res.headers.set("strict-transport-security", "max-age=31536000");
         if (!res.headers.has("cache-control")) res.headers.set("cache-control", "no-store");
         for (const c of visit.setCookies) res.headers.append("set-cookie", c);
@@ -512,7 +520,22 @@ export class Web {
         const r = await this.call(v, who, "createCheckout", params, false);
         if (r.status >= 400)
             return this.productPage(v, slug, (r.data as { error: string }).error, r.status);
-        return redirect((r.data as { url: string }).url);
+        const url = (r.data as { url: string }).url;
+        const target = new URL(url);
+        // A free order goes to the thank-you page here. A Checkout page anywhere the content
+        // security policy doesn't allow would be blocked by the browser without a word.
+        if (target.origin !== this.origin && !this.checkoutOrigins.includes(target.origin)) {
+            this.log(
+                `Stripe sent a buyer to ${target.host}, which the pages don't allow: set KEYSTALL_STRIPE_CHECKOUT_DOMAIN=${target.host}`,
+            );
+            return this.productPage(
+                v,
+                slug,
+                "Checkout can't be opened right now. Please try again later.",
+                502,
+            );
+        }
+        return redirect(url);
     }
 
     private async thanks(v: Visit): Promise<Response> {

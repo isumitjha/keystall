@@ -39,6 +39,7 @@ export function openApp(o: AppOptions): App {
             name: "Shop",
             live: false,
             tax: null,
+            checkoutDomain: null,
             downloadLinkHours: 72,
             filesDir: "./data/files",
             s3: null,

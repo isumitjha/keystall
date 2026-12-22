@@ -11,6 +11,8 @@ export interface Shop {
     /** Live mode takes real payments; anything else is Stripe's test mode. */
     live: boolean;
     tax: "exclusive" | "inclusive" | null;
+    /** A custom domain for Stripe Checkout, which the buy form may also lead to. */
+    checkoutDomain: string | null;
     downloadLinkHours: number;
     filesDir: string;
     s3: S3Config | null;

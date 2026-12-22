@@ -9,6 +9,8 @@ export interface StripeConfig {
     live: boolean;
     /** Stripe Tax: off (null), or the tax behaviour of every price. */
     tax: "exclusive" | "inclusive" | null;
+    /** The custom domain set up for Checkout in Stripe, such as pay.example.com; null if none. */
+    checkoutDomain: string | null;
     apiBase: string;
 }
 
@@ -87,11 +89,21 @@ function stripeConfig(env: Env): StripeConfig | null {
     if (tax !== "" && tax !== "exclusive" && tax !== "inclusive") {
         throw new ConfigError("KEYSTALL_STRIPE_TAX must be exclusive, inclusive or unset");
     }
+    const domain = (env.KEYSTALL_STRIPE_CHECKOUT_DOMAIN ?? "").toLowerCase();
+    if (
+        domain !== "" &&
+        !/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)
+    ) {
+        throw new ConfigError(
+            "KEYSTALL_STRIPE_CHECKOUT_DOMAIN must be a host name such as pay.example.com, without https:// or a path",
+        );
+    }
     return {
         secretKey,
         webhookSecret,
         live,
         tax: tax === "" ? null : tax,
+        checkoutDomain: domain === "" ? null : domain,
         apiBase: "https://api.stripe.com",
     };
 }

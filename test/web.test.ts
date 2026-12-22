@@ -111,6 +111,45 @@ describe("storefront", () => {
         expect((await b.post("/buy/ebook", { price: "abc" })).status).toBe(400);
     });
 
+    it("leads the buy form to a custom Checkout domain once it is allowed", async () => {
+        const custom = await world({ checkoutDomain: "pay.example.com" });
+        custom.stripe.checkoutHost = "pay.example.com";
+        const b = new Browser(custom.app);
+        const csp = (await b.get("/p/app")).headers.get("content-security-policy");
+        expect(csp).toContain(
+            "form-action 'self' https://checkout.stripe.com https://pay.example.com;",
+        );
+        const res = await b.post("/buy/app", { variant: "personal" });
+        expect(res.status).toBe(303);
+        expect(res.headers.get("location")).toMatch(/^https:\/\/pay\.example\.com\/c\/pay\/cs_/);
+        // Stripe's own domain keeps working, as it does for sessions made before the switch.
+        custom.stripe.checkoutHost = "checkout.stripe.com";
+        expect((await b.post("/buy/app", { variant: "personal" })).headers.get("location")).toMatch(
+            /^https:\/\/checkout\.stripe\.com\//,
+        );
+
+        // Without the setting the browser would block the redirect, so the page says so instead.
+        const unset = await world();
+        unset.stripe.checkoutHost = "pay.example.com";
+        const other = new Browser(unset.app);
+        const blocked = await other.post("/buy/app", { variant: "personal" });
+        expect(blocked.status).toBe(502);
+        expect(blocked.headers.get("location")).toBeNull();
+        expect(await blocked.text()).toContain("Checkout can&#39;t be opened right now");
+        expect(blocked.headers.get("content-security-policy")).toContain(
+            "form-action 'self' https://checkout.stripe.com;",
+        );
+        // Free orders still go to this shop's own thank-you page.
+        await unset.call(OPERATOR, "createDiscount", { code: "FREE", value: 100 });
+        const free = await other.post("/buy/app", {
+            variant: "personal",
+            code: "FREE",
+            email: "buyer@example.org",
+        });
+        expect(free.status).toBe(303);
+        expect(free.headers.get("location")).toMatch(/^https:\/\/shop\.example\.com\/thanks\?/);
+    });
+
     it("the thank-you page needs a real session or a signed free order", async () => {
         const w = await world();
         const b = new Browser(w.app);
