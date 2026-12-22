@@ -32,6 +32,8 @@ export class FakeStripe {
     down = false;
     /** Set to act as a live-mode account: sessions and events carry livemode: true. */
     live = false;
+    /** Where Checkout pages are: Stripe's domain, or a custom domain set up in Stripe. */
+    checkoutHost = "checkout.stripe.com";
     private seq = 0;
     private readonly idempotency = new Map<string, Obj>();
 
@@ -110,7 +112,7 @@ export class FakeStripe {
         const session: Obj = {
             id,
             object: "checkout.session",
-            url: `https://checkout.stripe.com/c/pay/${id}`,
+            url: `https://${this.checkoutHost}/c/pay/${id}`,
             status: "open",
             payment_status: "unpaid",
             mode: form.get("mode"),

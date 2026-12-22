@@ -91,6 +91,7 @@ function appFor(config: Config, log?: (m: string) => void): App {
             name: config.shopName,
             live: config.stripe?.live ?? false,
             tax: config.stripe?.tax ?? null,
+            checkoutDomain: config.stripe?.checkoutDomain ?? null,
             downloadLinkHours: config.downloadLinkHours,
             filesDir: config.filesDir,
             s3: config.s3,

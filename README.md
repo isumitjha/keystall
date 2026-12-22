@@ -51,7 +51,7 @@ With Docker, see [`compose.yaml`](compose.yaml): put the secrets in files, set t
 1. In Stripe's dashboard, add a webhook endpoint at `https://shop.example.com/stripe/webhook` for these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Put its signing secret in `KEYSTALL_STRIPE_WEBHOOK_SECRET`.
 2. A [restricted key](https://docs.stripe.com/keys#limit-access) is enough: write access to Checkout Sessions, read access to Charges, Disputes, Invoices, PaymentIntents and Subscriptions.
 3. To take real payments, use a live key and set `KEYSTALL_STRIPE_LIVE=1`. keystall refuses to start with a live key otherwise, and refuses events from the other mode. Orders paid with test cards stop giving access once the shop is live: their keys answer as disabled, their downloads stop, and the seller pages mark them `test`.
-4. A custom domain for Checkout is not supported yet: the content security policy lets forms lead only to `checkout.stripe.com`.
+4. If you set up a [custom domain for Checkout](https://docs.stripe.com/payments/checkout/custom-domains) in Stripe, put it in `KEYSTALL_STRIPE_CHECKOUT_DOMAIN`, such as `pay.example.com`. The content security policy lets forms lead only to `checkout.stripe.com` and that domain, so without the setting browsers would block the way to Checkout; if Stripe sends a buyer to a domain the pages don't allow, the product page says Checkout can't be opened and the log names the setting.
 5. Refunds are made in Stripe's dashboard; keystall follows them. A full refund of the first payment disables the order's keys and downloads; a partial refund, or a refunded subscription renewal, is recorded and left to you (cancel the subscription to end access).
 
 ### Settings
@@ -67,6 +67,7 @@ All from the environment. Each secret can also be read from a file named in the 
 | `KEYSTALL_STRIPE_SECRET_KEY` | `sk_test_…` or `rk_test_…`; a live key needs `KEYSTALL_STRIPE_LIVE=1` |
 | `KEYSTALL_STRIPE_WEBHOOK_SECRET` | The endpoint's signing secret, `whsec_…` |
 | `KEYSTALL_STRIPE_TAX` | `exclusive` or `inclusive` turns on Stripe Tax with that tax behaviour; unset, it's off |
+| `KEYSTALL_STRIPE_CHECKOUT_DOMAIN` | The custom domain your Checkout pages use in Stripe, such as `pay.example.com`; unset, only `checkout.stripe.com` |
 | `KEYSTALL_SMTP_URL` | `smtp://user:pass@host:587` (STARTTLS required) or `smtps://user:pass@host:465`. Unset: emails go to the log |
 | `KEYSTALL_MAIL_FROM` | The From address of every email |
 | `KEYSTALL_DOWNLOAD_LINK_HOURS` | How long links in receipts work (default 72; links on the buyer's page work for an hour) |
@@ -152,7 +153,7 @@ keystall mcp --allow-changes                   # changes allowed, as dry runs un
 
 ## Security model
 
-- **No card data.** Buyers pay on Stripe's hosted Checkout page; the server only ever sees Stripe object IDs and amounts. The content security policy allows forms to post only to the shop and to `checkout.stripe.com`, and no scripts at all.
+- **No card data.** Buyers pay on Stripe's hosted Checkout page; the server only ever sees Stripe object IDs and amounts. The content security policy allows forms to post only to the shop and to `checkout.stripe.com` (and your custom Checkout domain, if you set one), and no scripts at all.
 - **Secrets stay in the environment.** The Stripe key, webhook secret, SMTP URL and S3 keys are read from the environment or from files named there, never stored in the database, never printed. The database holds buyers' email addresses, licence keys and a random key for signing links; it and every backup are readable by their owner only.
 - **Webhooks are verified.** Each event needs a `Stripe-Signature` that matches the raw body (HMAC-SHA256 with the endpoint's secret, compared in constant time), dated within five minutes, from the shop's own mode. Even then the event is only a hint: keystall reads the object's current state from Stripe before acting, so a replayed or reordered event changes nothing. Fulfilment happens once per order, inside a database transaction.
 - **Prices come from the catalog.** A checkout request names a product and variant; the amount is worked out on the server. Pay-what-you-want amounts below the minimum and unknown fields are refused. An unpaid checkout holds a limited discount code for at most an hour, while its Checkout Session is open.
