@@ -1,0 +1,777 @@
+{
+    "/v1/stores": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 1,
+                    "total": 1
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "stores",
+                    "id": "4242",
+                    "attributes": {
+                        "name": "Example Software",
+                        "slug": "example-software",
+                        "domain": "example-software.lemonsqueezy.com",
+                        "url": "https://example-software.lemonsqueezy.com",
+                        "avatar_url": "",
+                        "plan": "fresh",
+                        "country": "US",
+                        "country_nicename": "United States",
+                        "currency": "USD",
+                        "total_sales": 3,
+                        "total_revenue": 8700,
+                        "thirty_day_sales": 0,
+                        "thirty_day_revenue": 0,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/stores/4242"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/products": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 2,
+                    "total": 2
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "products",
+                    "id": "101",
+                    "attributes": {
+                        "store_id": 4242,
+                        "name": "Pixel Tool",
+                        "slug": "pixel-tool",
+                        "description": "<p>Edit pixels <strong>fast</strong>.</p>",
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "thumb_url": null,
+                        "large_thumb_url": null,
+                        "price": 2900,
+                        "price_formatted": "$29.00",
+                        "from_price": null,
+                        "to_price": null,
+                        "pay_what_you_want": false,
+                        "buy_now_url": "https://example-software.lemonsqueezy.com/checkout/buy/abc",
+                        "from_price_formatted": null,
+                        "to_price_formatted": null,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/products/101"
+                    }
+                },
+                {
+                    "type": "products",
+                    "id": "102",
+                    "attributes": {
+                        "store_id": 4242,
+                        "name": "Pixel Tool Cloud",
+                        "slug": "pixel-tool-cloud",
+                        "description": "",
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "thumb_url": null,
+                        "large_thumb_url": null,
+                        "price": 900,
+                        "price_formatted": "$9.00",
+                        "from_price": null,
+                        "to_price": null,
+                        "pay_what_you_want": false,
+                        "buy_now_url": "",
+                        "from_price_formatted": null,
+                        "to_price_formatted": null,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/products/102"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/variants": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 2,
+                    "perPage": 100,
+                    "to": 2,
+                    "total": 2
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=2",
+                "next": "https://evil.example/steal?page%5Bnumber%5D=2"
+            },
+            "data": [
+                {
+                    "type": "variants",
+                    "id": "201",
+                    "attributes": {
+                        "product_id": 101,
+                        "name": "Personal",
+                        "slug": "201-slug",
+                        "description": "",
+                        "price": 2900,
+                        "is_subscription": false,
+                        "interval": null,
+                        "interval_count": null,
+                        "has_free_trial": false,
+                        "trial_interval": "day",
+                        "trial_interval_count": 30,
+                        "pay_what_you_want": false,
+                        "min_price": 0,
+                        "suggested_price": 0,
+                        "has_license_keys": true,
+                        "license_activation_limit": 3,
+                        "is_license_limit_unlimited": false,
+                        "license_length_value": 1,
+                        "license_length_unit": "years",
+                        "is_license_length_unlimited": true,
+                        "sort": 0,
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/variants/201"
+                    }
+                },
+                {
+                    "type": "variants",
+                    "id": "202",
+                    "attributes": {
+                        "product_id": 101,
+                        "name": "Studio",
+                        "slug": "202-slug",
+                        "description": "",
+                        "price": 7900,
+                        "is_subscription": false,
+                        "interval": null,
+                        "interval_count": null,
+                        "has_free_trial": false,
+                        "trial_interval": "day",
+                        "trial_interval_count": 30,
+                        "pay_what_you_want": false,
+                        "min_price": 0,
+                        "suggested_price": 0,
+                        "has_license_keys": true,
+                        "license_activation_limit": 3,
+                        "is_license_limit_unlimited": true,
+                        "license_length_value": 1,
+                        "license_length_unit": "years",
+                        "is_license_length_unlimited": true,
+                        "sort": 0,
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/variants/202"
+                    }
+                }
+            ]
+        },
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 2,
+                    "from": 1,
+                    "lastPage": 2,
+                    "perPage": 100,
+                    "to": 2,
+                    "total": 2
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=2"
+            },
+            "data": [
+                {
+                    "type": "variants",
+                    "id": "203",
+                    "attributes": {
+                        "product_id": 102,
+                        "name": "Monthly",
+                        "slug": "203-slug",
+                        "description": "",
+                        "price": 900,
+                        "is_subscription": true,
+                        "interval": "month",
+                        "interval_count": 1,
+                        "has_free_trial": false,
+                        "trial_interval": "day",
+                        "trial_interval_count": 30,
+                        "pay_what_you_want": false,
+                        "min_price": 0,
+                        "suggested_price": 0,
+                        "has_license_keys": true,
+                        "license_activation_limit": 2,
+                        "is_license_limit_unlimited": false,
+                        "license_length_value": 1,
+                        "license_length_unit": "years",
+                        "is_license_length_unlimited": true,
+                        "sort": 0,
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/variants/203"
+                    }
+                },
+                {
+                    "type": "variants",
+                    "id": "299",
+                    "attributes": {
+                        "product_id": 999,
+                        "name": "Other store's variant",
+                        "slug": "299-slug",
+                        "description": "",
+                        "price": 100,
+                        "is_subscription": false,
+                        "interval": null,
+                        "interval_count": null,
+                        "has_free_trial": false,
+                        "trial_interval": "day",
+                        "trial_interval_count": 30,
+                        "pay_what_you_want": false,
+                        "min_price": 0,
+                        "suggested_price": 0,
+                        "has_license_keys": true,
+                        "license_activation_limit": 3,
+                        "is_license_limit_unlimited": false,
+                        "license_length_value": 1,
+                        "license_length_unit": "years",
+                        "is_license_length_unlimited": true,
+                        "sort": 0,
+                        "status": "published",
+                        "status_formatted": "Published",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/variants/299"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/customers": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 2,
+                    "total": 2
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "customers",
+                    "id": "301",
+                    "attributes": {
+                        "store_id": 4242,
+                        "name": "Ana Example",
+                        "email": "ana@example.com",
+                        "status": "subscribed",
+                        "city": null,
+                        "region": null,
+                        "country": "US",
+                        "total_revenue_currency": 2900,
+                        "mrr": 0,
+                        "status_formatted": "Subscribed",
+                        "country_formatted": "United States",
+                        "total_revenue_currency_formatted": "$29.00",
+                        "mrr_formatted": "$0.00",
+                        "urls": {
+                            "customer_portal": "https://example-software.lemonsqueezy.com/billing?expires=1&signature=x"
+                        },
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/customers/301"
+                    }
+                },
+                {
+                    "type": "customers",
+                    "id": "302",
+                    "attributes": {
+                        "store_id": 4242,
+                        "name": "Bo Example",
+                        "email": "bo@example.org",
+                        "status": "subscribed",
+                        "city": null,
+                        "region": null,
+                        "country": "DE",
+                        "total_revenue_currency": 7900,
+                        "mrr": 0,
+                        "status_formatted": "Subscribed",
+                        "country_formatted": "Germany",
+                        "total_revenue_currency_formatted": "$79.00",
+                        "mrr_formatted": "$0.00",
+                        "urls": {},
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/customers/302"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/orders": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 3,
+                    "total": 3
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "orders",
+                    "id": "401",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 301,
+                        "identifier": "00000000-0000-4000-8000-00000000401",
+                        "order_number": 401,
+                        "user_name": "Ana Example",
+                        "user_email": "ana@example.com",
+                        "currency": "USD",
+                        "currency_rate": "1.0000",
+                        "subtotal": 2900,
+                        "setup_fee": 0,
+                        "discount_total": 0,
+                        "tax": 0,
+                        "total": 2900,
+                        "refunded_amount": 0,
+                        "subtotal_usd": 2900,
+                        "setup_fee_usd": 0,
+                        "discount_total_usd": 0,
+                        "tax_usd": 0,
+                        "total_usd": 2900,
+                        "refunded_amount_usd": 0,
+                        "tax_name": null,
+                        "tax_rate": "0.00",
+                        "tax_inclusive": false,
+                        "status": "paid",
+                        "status_formatted": "Paid",
+                        "refunded": false,
+                        "refunded_at": null,
+                        "subtotal_formatted": "",
+                        "setup_fee_formatted": "",
+                        "discount_total_formatted": "",
+                        "tax_formatted": "",
+                        "total_formatted": "",
+                        "refunded_amount_formatted": "",
+                        "first_order_item": {
+                            "id": 501,
+                            "order_id": 401,
+                            "product_id": 101,
+                            "variant_id": 201,
+                            "product_name": "Pixel Tool",
+                            "variant_name": "Personal",
+                            "price": 2900,
+                            "created_at": "2025-03-04T10:00:00.000000Z",
+                            "updated_at": "2025-03-04T10:00:00.000000Z",
+                            "test_mode": false
+                        },
+                        "urls": {
+                            "receipt": "https://app.lemonsqueezy.com/my-orders/x"
+                        },
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/orders/401"
+                    }
+                },
+                {
+                    "type": "orders",
+                    "id": "402",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 302,
+                        "identifier": "00000000-0000-4000-8000-00000000402",
+                        "order_number": 402,
+                        "user_name": "Bo Example",
+                        "user_email": "bo@example.org",
+                        "currency": "USD",
+                        "currency_rate": "1.0000",
+                        "subtotal": 7900,
+                        "setup_fee": 0,
+                        "discount_total": 0,
+                        "tax": 0,
+                        "total": 7900,
+                        "refunded_amount": 0,
+                        "subtotal_usd": 7900,
+                        "setup_fee_usd": 0,
+                        "discount_total_usd": 0,
+                        "tax_usd": 0,
+                        "total_usd": 7900,
+                        "refunded_amount_usd": 0,
+                        "tax_name": null,
+                        "tax_rate": "0.00",
+                        "tax_inclusive": false,
+                        "status": "paid",
+                        "status_formatted": "Paid",
+                        "refunded": false,
+                        "refunded_at": null,
+                        "subtotal_formatted": "",
+                        "setup_fee_formatted": "",
+                        "discount_total_formatted": "",
+                        "tax_formatted": "",
+                        "total_formatted": "",
+                        "refunded_amount_formatted": "",
+                        "first_order_item": {
+                            "id": 502,
+                            "order_id": 402,
+                            "product_id": 101,
+                            "variant_id": 202,
+                            "product_name": "Pixel Tool",
+                            "variant_name": "Personal",
+                            "price": 7900,
+                            "created_at": "2025-03-04T10:00:00.000000Z",
+                            "updated_at": "2025-03-04T10:00:00.000000Z",
+                            "test_mode": false
+                        },
+                        "urls": {
+                            "receipt": "https://app.lemonsqueezy.com/my-orders/x"
+                        },
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/orders/402"
+                    }
+                },
+                {
+                    "type": "orders",
+                    "id": "403",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 302,
+                        "identifier": "00000000-0000-4000-8000-00000000403",
+                        "order_number": 403,
+                        "user_name": "Bo Example",
+                        "user_email": "bo@example.org",
+                        "currency": "USD",
+                        "currency_rate": "1.0000",
+                        "subtotal": 2900,
+                        "setup_fee": 0,
+                        "discount_total": 0,
+                        "tax": 0,
+                        "total": 2900,
+                        "refunded_amount": 2900,
+                        "subtotal_usd": 2900,
+                        "setup_fee_usd": 0,
+                        "discount_total_usd": 0,
+                        "tax_usd": 0,
+                        "total_usd": 2900,
+                        "refunded_amount_usd": 0,
+                        "tax_name": null,
+                        "tax_rate": "0.00",
+                        "tax_inclusive": false,
+                        "status": "refunded",
+                        "status_formatted": "Refunded",
+                        "refunded": true,
+                        "refunded_at": "2025-03-04T10:00:00.000000Z",
+                        "subtotal_formatted": "",
+                        "setup_fee_formatted": "",
+                        "discount_total_formatted": "",
+                        "tax_formatted": "",
+                        "total_formatted": "",
+                        "refunded_amount_formatted": "",
+                        "first_order_item": {
+                            "id": 503,
+                            "order_id": 403,
+                            "product_id": 101,
+                            "variant_id": 201,
+                            "product_name": "Pixel Tool",
+                            "variant_name": "Personal",
+                            "price": 2900,
+                            "created_at": "2025-03-04T10:00:00.000000Z",
+                            "updated_at": "2025-03-04T10:00:00.000000Z",
+                            "test_mode": false
+                        },
+                        "urls": {
+                            "receipt": "https://app.lemonsqueezy.com/my-orders/x"
+                        },
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z",
+                        "test_mode": false
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/orders/403"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/license-keys": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 3,
+                    "total": 3
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "license-keys",
+                    "id": "601",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 301,
+                        "order_id": 401,
+                        "order_item_id": 501,
+                        "product_id": 101,
+                        "user_name": "Ana Example",
+                        "user_email": "ana@example.com",
+                        "key": "38b1460a-5104-4067-a91d-77b872934d51",
+                        "key_short": "XXXX-77b872934d51",
+                        "activation_limit": 3,
+                        "instances_count": 2,
+                        "disabled": 0,
+                        "status": "active",
+                        "status_formatted": "Active",
+                        "expires_at": null,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-keys/601"
+                    }
+                },
+                {
+                    "type": "license-keys",
+                    "id": "602",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 302,
+                        "order_id": 402,
+                        "order_item_id": 502,
+                        "product_id": 101,
+                        "user_name": "Bo Example",
+                        "user_email": "bo@example.org",
+                        "key": "80e15db5-c796-436b-850c-8f9c98a48abe",
+                        "key_short": "XXXX-8f9c98a48abe",
+                        "activation_limit": null,
+                        "instances_count": 0,
+                        "disabled": 0,
+                        "status": "inactive",
+                        "status_formatted": "Inactive",
+                        "expires_at": null,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-keys/602"
+                    }
+                },
+                {
+                    "type": "license-keys",
+                    "id": "603",
+                    "attributes": {
+                        "store_id": 4242,
+                        "customer_id": 302,
+                        "order_id": 403,
+                        "order_item_id": 503,
+                        "product_id": 101,
+                        "user_name": "Bo Example",
+                        "user_email": "bo@example.org",
+                        "key": "f6b2a1e0-0000-4c5d-9e8f-123456789abc",
+                        "key_short": "XXXX-123456789abc",
+                        "activation_limit": 3,
+                        "instances_count": 0,
+                        "disabled": 1,
+                        "status": "disabled",
+                        "status_formatted": "Disabled",
+                        "expires_at": null,
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-keys/603"
+                    }
+                }
+            ]
+        }
+    ],
+    "/v1/license-key-instances": [
+        {
+            "meta": {
+                "page": {
+                    "currentPage": 1,
+                    "from": 1,
+                    "lastPage": 1,
+                    "perPage": 100,
+                    "to": 3,
+                    "total": 3
+                }
+            },
+            "jsonapi": {
+                "version": "1.0"
+            },
+            "links": {
+                "first": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1",
+                "last": "https://api.lemonsqueezy.com/v1/x?page%5Bnumber%5D=1"
+            },
+            "data": [
+                {
+                    "type": "license-key-instances",
+                    "id": "701",
+                    "attributes": {
+                        "license_key_id": 601,
+                        "identifier": "f90ec370-fd83-46a5-8bbd-44a241e78665",
+                        "name": "ana-laptop",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-key-instances/701"
+                    }
+                },
+                {
+                    "type": "license-key-instances",
+                    "id": "702",
+                    "attributes": {
+                        "license_key_id": 601,
+                        "identifier": "47596ad9-a811-4ebf-ac8a-03fc7b6d2a17",
+                        "name": "ana-desktop",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-key-instances/702"
+                    }
+                },
+                {
+                    "type": "license-key-instances",
+                    "id": "799",
+                    "attributes": {
+                        "license_key_id": 999,
+                        "identifier": "00000000-1111-4222-8333-444444444444",
+                        "name": "another store",
+                        "created_at": "2025-03-04T10:00:00.000000Z",
+                        "updated_at": "2025-03-04T10:00:00.000000Z"
+                    },
+                    "relationships": {},
+                    "links": {
+                        "self": "https://api.lemonsqueezy.com/v1/license-key-instances/799"
+                    }
+                }
+            ]
+        }
+    ]
+}

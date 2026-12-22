@@ -1,0 +1,53 @@
+# Self-hosting keystall with Docker Compose.
+#
+# 1. Put each secret in its own file next to this one (readable by user ID 1000):
+#      stripe-key.txt      your Stripe secret key (sk_test_… to start; restricted keys work too)
+#      stripe-webhook.txt  the signing secret of your webhook endpoint (whsec_…)
+#      smtp-url.txt        smtps://user:password@smtp.example.com:465
+# 2. Set KEYSTALL_BASE_URL below to the address buyers will use.
+# 3. docker compose up -d, then create your seller account:
+#      docker compose exec keystall node dist/bin.js create-seller --email you@example.com --yes
+#
+# Put a reverse proxy that serves HTTPS in front of port 8080.
+services:
+  keystall:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KEYSTALL_BASE_URL: https://shop.example.com
+      KEYSTALL_SHOP_NAME: "Example Software"
+      KEYSTALL_MAIL_FROM: "Example Software <orders@example.com>"
+      KEYSTALL_STRIPE_SECRET_KEY_FILE: /run/secrets/stripe-key
+      KEYSTALL_STRIPE_WEBHOOK_SECRET_FILE: /run/secrets/stripe-webhook
+      KEYSTALL_SMTP_URL_FILE: /run/secrets/smtp-url
+      # Live payments need a live key and this line; anything else stays in test mode.
+      # KEYSTALL_STRIPE_LIVE: "1"
+      # The reverse proxy sets X-Forwarded-For; without this every buyer shares its address
+      # and its rate limits.
+      KEYSTALL_TRUST_PROXY: "1"
+    secrets:
+      - stripe-key
+      - stripe-webhook
+      - smtp-url
+    volumes:
+      - keystall-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  stripe-key:
+    file: ./stripe-key.txt
+  stripe-webhook:
+    file: ./stripe-webhook.txt
+  smtp-url:
+    file: ./smtp-url.txt
+
+volumes:
+  keystall-data:
