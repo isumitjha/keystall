@@ -1,6 +1,6 @@
 {
     "name": "keystall",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Sell downloads and software licences from your own server on your own Stripe account, with a licence API that Lemon Squeezy and Gumroad apps can switch to",
     "license": "AGPL-3.0-only",

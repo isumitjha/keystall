@@ -4,6 +4,8 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
 - `KEYSTALL_STRIPE_CHECKOUT_DOMAIN` for a custom Checkout domain set up in Stripe, such as `pay.example.com`. The pages' content security policy lets the buy form lead there as well as to `checkout.stripe.com`. If Stripe sends a buyer to a domain the pages don't allow, the product page says so and the log names the setting, instead of the browser blocking the redirect silently.
