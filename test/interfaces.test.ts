@@ -133,13 +133,15 @@ describe("MCP server", () => {
         expect(readOnly).not.toContain("update_licence");
         const input = new PassThrough();
         const output = new PassThrough();
+        // Collect every chunk: a single read() returns only the first one on newer Node versions.
+        const received: Buffer[] = [];
+        output.on("data", (chunk: Buffer) => received.push(chunk));
         const done = serveStdio(new McpServer(client), input, output);
         input.end(
             `${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })}\n${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "create_product", arguments: { name: "x" } } })}\n`,
         );
         await done;
-        const lines = output
-            .read()
+        const lines = Buffer.concat(received)
             .toString()
             .trim()
             .split("\n")
