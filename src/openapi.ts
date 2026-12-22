@@ -499,6 +499,29 @@ export function buildOpenApi(serverUrl = "http://localhost:8080"): Record<string
         "Take one off a licence key's uses (Gumroad compatible)",
         "Gumroad's decrement_uses_count call. Uses never go below 0.",
     );
+    paths["/api/orders.csv"] = {
+        get: {
+            operationId: "exportOrders",
+            summary: "Every order as CSV, oldest first, for bookkeeping",
+            description:
+                "Access: seller. Amounts are in the currency's main unit (12.50 USD, 500 JPY): subtotal, discount, tax and total of the first payment, and every refund of the order. Text cells that start like a formula get a leading quote.",
+            parameters: [
+                {
+                    name: "status",
+                    in: "query",
+                    required: false,
+                    description: "Only orders with this payment status",
+                    schema: { type: "string", enum: [...ORDER_STATUS] },
+                },
+            ],
+            security: [{ bearer: [] }, { session: [] }],
+            responses: {
+                "200": { description: "The orders", content: { "text/csv": { schema: str } } },
+                "400": { description: "Unknown status" },
+                "401": { description: "Not a seller" },
+            },
+        },
+    };
     paths["/stripe/webhook"] = {
         post: {
             operationId: "stripeWebhook",

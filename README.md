@@ -20,7 +20,7 @@ Lemon Squeezy closed sign-ups on 16 November 2026 and stops processing payments 
 - **Moving in.** `keystall import lemonsqueezy` and `keystall import gumroad`, both dry runs first.
 - **API first.** Every page uses the JSON API described in [`openapi.json`](openapi.json). The `keystall` CLI and an MCP server for agents (read-only by default) use the same operations, generated from the same table. Every change can run as a dry run.
 - **Pages.** A storefront, product pages, a buyer's page and seller pages. Light and dark, phone-friendly, no JavaScript, no third-party scripts, styles or fonts. A buy button for your own website that needs no script.
-- **Operations.** Seller sign-in with a password and an authenticator code (TOTP). An audit log of sign-ins, payments, refunds, licence changes, imports and downloads. `keystall backup` and `keystall restore`, `/healthz`, a Dockerfile and a compose example.
+- **Operations.** Seller sign-in with a password and an authenticator code (TOTP). An audit log of sign-ins, payments, refunds, licence changes, imports and downloads. Orders as CSV for bookkeeping. `keystall backup` and `keystall restore`, `/healthz`, a Dockerfile and a compose example.
 
 ## Quick start in Stripe's test mode
 
@@ -158,6 +158,14 @@ KEYSTALL_URL=https://shop.example.com KEYSTALL_TOKEN=ks_... keystall list-licenc
 keystall mcp                                   # read-only MCP server on stdin and stdout
 keystall mcp --allow-changes                   # changes allowed, as dry runs unless dryRun is false
 ```
+
+For bookkeeping, `GET /api/orders.csv` gives every order as CSV, oldest first; the seller's orders page links to it, and `?status=paid` keeps one payment status:
+
+```sh
+curl -H "Authorization: Bearer ks_..." "https://shop.example.com/api/orders.csv?status=paid" > orders.csv
+```
+
+Each row has the order, its dates, status, buyer, product and variant, the currency, and the first payment's subtotal, discount (and code), tax and total, with everything refunded on the order, subscription renewals included; the renewal payments themselves are in Stripe. Amounts are in the currency's main unit, written digit by digit from the stored integers, so `2900` USD is `29.00` and `500` JPY is `500`. A text cell that starts like a formula, such as an email address beginning with `=`, gets a leading `'` so spreadsheets show it instead of running it. Each export is recorded in the audit log.
 
 ## Security model
 

@@ -42,6 +42,19 @@ export function formatMoney(amount: number, currency: string): string {
     }
 }
 
+/**
+ * The amount in the currency's main unit, for spreadsheets: 1250 USD is "12.50", 5 USD "0.05",
+ * 500 JPY "500". Worked out on the digits, so it is exact for any amount.
+ */
+export function decimalMoney(amount: number, currency: string): string {
+    if (!Number.isSafeInteger(amount) || amount < 0)
+        throw new Error(`not an amount in the smallest unit: ${amount}`);
+    const d = decimals(currency);
+    if (d === 0) return String(amount);
+    const digits = String(amount).padStart(d + 1, "0");
+    return `${digits.slice(0, -d)}.${digits.slice(-d)}`;
+}
+
 /** The amount as typed in a form: 1250 USD is "12.50". */
 export function plainMoney(amount: number, currency: string): string {
     const d = decimals(currency);

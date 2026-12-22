@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { ApiError, badRequest, notFound } from "../errors.ts";
 import { enqueue } from "../mail.ts";
-import { formatMoney } from "../money.ts";
+import { decimalMoney, formatMoney } from "../money.ts";
 import { isStripeId, type StripeObject } from "../stripe.ts";
 import { normalizeEmail } from "../text.ts";
 import {
@@ -749,6 +749,73 @@ export function listOrders(ctx: Ctx, _v: Viewer, p: P) {
         },
     );
     return { orders: rows.map((o) => orderJson(ctx, o)) };
+}
+
+const CSV_COLUMNS = [
+    "order",
+    "created_at",
+    "paid_at",
+    "status",
+    "email",
+    "product",
+    "variant",
+    "currency",
+    "subtotal",
+    "discount",
+    "discount_code",
+    "tax",
+    "total",
+    "refunded",
+    "source",
+    "test_mode",
+];
+
+/**
+ * A text cell. One that starts like a formula gets a leading quote, so a spreadsheet shows it
+ * instead of running it (an email address may start with "=").
+ */
+function csvText(value: string | null): string {
+    const text = value ?? "";
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+    return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+/**
+ * Orders as CSV, oldest first, for bookkeeping. Amounts are in the currency's main unit, as
+ * stored: the first payment only, with every refund of the order (renewals included).
+ */
+export function ordersCsv(ctx: Ctx, v: Viewer, status: string | null): string {
+    const rows = ctx.db.all<OrderRow>(
+        "SELECT * FROM orders WHERE ($status IS NULL OR status = $status) ORDER BY id",
+        { status },
+    );
+    const lines = [CSV_COLUMNS.join(",")];
+    for (const row of rows) {
+        const o = orderJson(ctx, row);
+        const money = (amount: number) => decimalMoney(amount, o.currency);
+        lines.push(
+            [
+                csvText(o.ref),
+                o.createdAt ?? "",
+                o.paidAt ?? "",
+                csvText(o.status),
+                csvText(o.email),
+                csvText(o.product),
+                csvText(o.variant),
+                o.currency.toUpperCase(),
+                money(o.amountSubtotal),
+                money(o.amountDiscount),
+                csvText(o.discountCode),
+                money(o.amountTax),
+                money(o.amountTotal),
+                money(o.amountRefunded),
+                csvText(o.source),
+                o.testMode ? "yes" : "no",
+            ].join(","),
+        );
+    }
+    audit(ctx, actor(v), "orders.export", "", { orders: rows.length, status });
+    return `${lines.join("\r\n")}\r\n`;
 }
 
 function orderOrFail(ctx: Ctx, ref: unknown): OrderRow {
