@@ -415,6 +415,40 @@ const gumroadTime = (ms: number | null) =>
 
 const GUMROAD_MISSING = "That license does not exist for the provided product.";
 
+const GUMROAD_MISSING_ANSWER = { status: 404, body: { success: false, message: GUMROAD_MISSING } };
+
+interface GumroadProduct {
+    id: number;
+    slug: string;
+    name: string;
+    gumroad_id: string | null;
+    gumroad_permalink: string | null;
+}
+
+/**
+ * The key `license_key` names, if it belongs to the product named by product_id (Gumroad's ID,
+ * or keystall's) or by the older product_permalink (Gumroad's, or the product's slug).
+ */
+function gumroadLicence(ctx: Ctx, p: P): { lic: LicenceRow; product: GumroadProduct } | null {
+    const key = field(p, "license_key");
+    const productId = field(p, "product_id");
+    const permalink = field(p, "product_permalink");
+    if (key === "" || (productId === "" && permalink === "")) return null;
+    const lic = licenceByKey(ctx, key);
+    if (lic === null || lic.product_id === null) return null;
+    const product = ctx.db.get<GumroadProduct>(
+        "SELECT id, slug, name, gumroad_id, gumroad_permalink FROM products WHERE id = $id",
+        { id: lic.product_id },
+    );
+    if (product === undefined) return null;
+    const matches =
+        (productId !== "" &&
+            (productId === product.gumroad_id || productId === String(product.id))) ||
+        (permalink !== "" &&
+            (permalink === product.gumroad_permalink || permalink === product.slug));
+    return matches ? { lic, product } : null;
+}
+
 /**
  * POST /v2/licenses/verify, as Gumroad documents it: product_id (or the older
  * product_permalink), license_key and increment_uses_count. Gumroad has no activation limit; it
@@ -423,29 +457,12 @@ const GUMROAD_MISSING = "That license does not exist for the provided product.";
 export function gumroadVerify(ctx: Ctx, ip: string, p: P): CompatAnswer {
     ctx.limiter.take("licenceIp", ipKey(ip));
     const key = field(p, "license_key");
-    const productId = field(p, "product_id");
-    const permalink = field(p, "product_permalink");
-    const missing = { status: 404, body: { success: false, message: GUMROAD_MISSING } };
-    if (key === "" || (productId === "" && permalink === "")) return missing;
+    if (key === "" || (field(p, "product_id") === "" && field(p, "product_permalink") === ""))
+        return GUMROAD_MISSING_ANSWER;
     ctx.limiter.take("licenceKey", key.toLowerCase());
-    const lic = licenceByKey(ctx, key);
-    if (lic === null || lic.product_id === null) return missing;
-    const product = ctx.db.get<{
-        id: number;
-        slug: string;
-        name: string;
-        gumroad_id: string | null;
-        gumroad_permalink: string | null;
-    }>("SELECT id, slug, name, gumroad_id, gumroad_permalink FROM products WHERE id = $id", {
-        id: lic.product_id,
-    });
-    if (product === undefined) return missing;
-    const matches =
-        (productId !== "" &&
-            (productId === product.gumroad_id || productId === String(product.id))) ||
-        (permalink !== "" &&
-            (permalink === product.gumroad_permalink || permalink === product.slug));
-    if (!matches) return missing;
+    const found = gumroadLicence(ctx, p);
+    if (found === null) return GUMROAD_MISSING_ANSWER;
+    const { lic, product } = found;
     if (licenceState(ctx, lic).status === "disabled")
         return {
             status: 404,
@@ -453,7 +470,45 @@ export function gumroadVerify(ctx: Ctx, ip: string, p: P): CompatAnswer {
         };
     const increment = field(p, "increment_uses_count").toLowerCase() !== "false";
     if (increment) ctx.db.run("UPDATE licences SET uses = uses + 1 WHERE id = $id", { id: lic.id });
-    const uses = increment ? lic.uses + 1 : lic.uses;
+    return gumroadAnswer(ctx, { ...lic, uses: increment ? lic.uses + 1 : lic.uses }, product);
+}
+
+export type GumroadAction = "enable" | "disable" | "decrement_uses_count";
+
+/**
+ * PUT /v2/licenses/enable, disable and decrement_uses_count, as Gumroad documents them, for the
+ * seller's own servers: the access token is one of the seller's API tokens. Enabling a key leaves
+ * a refund or chargeback in force, as on the seller pages.
+ */
+export function gumroadManage(
+    ctx: Ctx,
+    sellerId: number,
+    action: GumroadAction,
+    p: P,
+): CompatAnswer {
+    return ctx.db.tx(() => {
+        const found = gumroadLicence(ctx, p);
+        if (found === null) return GUMROAD_MISSING_ANSWER;
+        const { lic, product } = found;
+        if (action === "decrement_uses_count")
+            ctx.db.run("UPDATE licences SET uses = MAX(uses - 1, 0) WHERE id = $id", {
+                id: lic.id,
+            });
+        else setDisabled(ctx, lic, action === "disable");
+        const seller = ctx.db.get<{ email: string }>("SELECT email FROM sellers WHERE id = $id", {
+            id: sellerId,
+        });
+        audit(
+            ctx,
+            `seller:${seller?.email ?? sellerId}`,
+            `licence.gumroad.${action}`,
+            lic.key.slice(-6),
+        );
+        return gumroadAnswer(ctx, licenceById(ctx, lic.id), product);
+    });
+}
+
+function gumroadAnswer(ctx: Ctx, lic: LicenceRow, product: GumroadProduct): CompatAnswer {
     const o = ctx.db.get<{
         ref: string;
         id: number;
@@ -481,7 +536,7 @@ export function gumroadVerify(ctx: Ctx, ip: string, p: P): CompatAnswer {
         status: 200,
         body: {
             success: true,
-            uses,
+            uses: lic.uses,
             purchase: {
                 product_id: product.gumroad_id ?? String(product.id),
                 product_name: product.name,
@@ -581,19 +636,23 @@ export function getLicence(ctx: Ctx, _v: Viewer, p: P) {
     return { licence: licenceJson(ctx, licenceById(ctx, p.licence)) };
 }
 
-export function updateLicence(ctx: Ctx, v: Viewer, p: P) {
-    const lic = licenceById(ctx, p.licence);
-    if (p.disabled === true) {
+/** A seller disables a key, or enables it again; a refund or chargeback still applies. */
+function setDisabled(ctx: Ctx, lic: LicenceRow, disabled: boolean) {
+    if (disabled) {
         ctx.db.run("UPDATE licences SET disabled = 1, disabled_reason = 'seller' WHERE id = $id", {
             id: lic.id,
         });
-    } else if (p.disabled === false) {
-        // Enabling clears the seller's choice; a refund or chargeback still applies.
-        ctx.db.run("UPDATE licences SET disabled = 0, disabled_reason = NULL WHERE id = $id", {
-            id: lic.id,
-        });
-        if (lic.order_id !== null) reconcileLicences(ctx, lic.order_id, "system");
+        return;
     }
+    ctx.db.run("UPDATE licences SET disabled = 0, disabled_reason = NULL WHERE id = $id", {
+        id: lic.id,
+    });
+    if (lic.order_id !== null) reconcileLicences(ctx, lic.order_id, "system");
+}
+
+export function updateLicence(ctx: Ctx, v: Viewer, p: P) {
+    const lic = licenceById(ctx, p.licence);
+    if (p.disabled === true || p.disabled === false) setDisabled(ctx, lic, p.disabled);
     if (p.activationLimit !== undefined) {
         const n = p.activationLimit as number;
         ctx.db.run("UPDATE licences SET activation_limit = $n WHERE id = $id", {

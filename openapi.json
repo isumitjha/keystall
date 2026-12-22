@@ -4111,6 +4111,390 @@
                 }
             }
         },
+        "/v2/licenses/enable": {
+            "put": {
+                "operationId": "gumroadEnable",
+                "summary": "Enable a licence key (Gumroad compatible)",
+                "description": "Gumroad's enable call. A refund or chargeback still keeps the key disabled. For the seller's own servers: access_token is one of the seller's API tokens, in the body or as a bearer token.",
+                "tags": ["licences"],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Done",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "uses": {
+                                            "type": "integer"
+                                        },
+                                        "purchase": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": ["success", "uses", "purchase"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid access token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such key for this product",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/licenses/disable": {
+            "put": {
+                "operationId": "gumroadDisable",
+                "summary": "Disable a licence key (Gumroad compatible)",
+                "description": "Gumroad's disable call: verify then answers 404 for the key. For the seller's own servers: access_token is one of the seller's API tokens, in the body or as a bearer token.",
+                "tags": ["licences"],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Done",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "uses": {
+                                            "type": "integer"
+                                        },
+                                        "purchase": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": ["success", "uses", "purchase"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid access token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such key for this product",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/licenses/decrement_uses_count": {
+            "put": {
+                "operationId": "gumroadDecrementUsesCount",
+                "summary": "Take one off a licence key's uses (Gumroad compatible)",
+                "description": "Gumroad's decrement_uses_count call. Uses never go below 0. For the seller's own servers: access_token is one of the seller's API tokens, in the body or as a bearer token.",
+                "tags": ["licences"],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string",
+                                        "description": "An API token (ks_…)"
+                                    },
+                                    "product_id": {
+                                        "type": "string",
+                                        "description": "The product's Gumroad ID (or this shop's product ID)"
+                                    },
+                                    "product_permalink": {
+                                        "type": "string",
+                                        "description": "Older alternative to product_id"
+                                    },
+                                    "license_key": {
+                                        "type": "string",
+                                        "description": "The licence key"
+                                    }
+                                },
+                                "required": ["license_key"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Done",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "uses": {
+                                            "type": "integer"
+                                        },
+                                        "purchase": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": ["success", "uses", "purchase"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid access token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such key for this product",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["success", "message"]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/stripe/webhook": {
             "post": {
                 "operationId": "stripeWebhook",

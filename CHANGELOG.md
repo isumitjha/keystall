@@ -7,6 +7,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 ### Added
 
 - `KEYSTALL_STRIPE_CHECKOUT_DOMAIN` for a custom Checkout domain set up in Stripe, such as `pay.example.com`. The pages' content security policy lets the buy form lead there as well as to `checkout.stripe.com`. If Stripe sends a buyer to a domain the pages don't allow, the product page says so and the log names the setting, instead of the browser blocking the redirect silently.
+- Gumroad's `PUT /v2/licenses/enable`, `disable` and `decrement_uses_count`, for the seller's own servers, with one of the seller's API tokens as the access token. They answer like `verify`; enabling leaves a refund or chargeback in force, and uses never go below 0.
 
 ## [0.1.0]
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { openApp } from "../src/app.ts";
 import { checkKeyFormat } from "../src/core/catalog.ts";
 import { generateKey } from "../src/core/licences.ts";
-import { buy, licenceCall, OPERATOR, world } from "./helpers.ts";
+import { type Answer, BASE, buy, licenceCall, OPERATOR, world } from "./helpers.ts";
 
 const LS_KEY_FIELDS = [
     "activation_limit",
@@ -366,6 +366,136 @@ describe("Gumroad compatible verify", () => {
             success: false,
             message: "That license does not exist for the provided product.",
         });
+    });
+});
+
+describe("Gumroad compatible enable, disable and decrement_uses_count", () => {
+    it("need one of the seller's API tokens and change the key like Gumroad does", async () => {
+        const w = await world();
+        const { key, ref } = await buy(w);
+        w.app.db.run("UPDATE products SET gumroad_id = 'GRPROD==' WHERE slug = 'app'");
+        await w.call(OPERATOR, "createSeller", { email: "seller@example.com" });
+        const token = (
+            await w.call(OPERATOR, "createApiToken", {
+                label: "app server",
+                email: "seller@example.com",
+            })
+        ).data.token as string;
+        const put = async (
+            action: string,
+            fields: Record<string, string>,
+            headers: Record<string, string> = {},
+            method = "PUT",
+        ) => {
+            const res = await w.app.web.handle(
+                new Request(`${BASE}/v2/licenses/${action}`, {
+                    method,
+                    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+                    body: new URLSearchParams(fields).toString(),
+                }),
+                "192.0.2.50",
+            );
+            return {
+                status: res.status,
+                body: (await res.json().catch(() => null)) as Answer,
+                cors: res.headers.get("access-control-allow-origin"),
+            };
+        };
+        const verify = async () =>
+            (
+                await licenceCall(w, "/v2/licenses/verify", {
+                    product_id: "GRPROD==",
+                    license_key: key,
+                })
+            ).body;
+        const ours = { product_id: "GRPROD==", license_key: key, access_token: token };
+
+        // Three verifications count three uses; each decrement takes one off, down to 0.
+        for (let i = 1; i <= 3; i++) expect((await verify()).uses).toBe(i);
+        const down = await put("decrement_uses_count", ours);
+        expect(down.status).toBe(200);
+        expect(down.body).toMatchObject({
+            success: true,
+            uses: 2,
+            purchase: { product_id: "GRPROD==", license_key: key, sale_id: ref, price: 2900 },
+        });
+        expect(down.cors).toBeNull();
+        expect((await put("decrement_uses_count", ours)).body.uses).toBe(1);
+        expect((await put("decrement_uses_count", ours)).body.uses).toBe(0);
+        expect((await put("decrement_uses_count", ours)).body.uses).toBe(0);
+        expect((await verify()).uses).toBe(1);
+
+        // The token also works in an Authorization header, as Gumroad accepts it.
+        const { access_token: _, ...withoutToken } = ours;
+        const off = await put("disable", withoutToken, { authorization: `Bearer ${token}` });
+        expect(off.body).toMatchObject({ success: true, uses: 1 });
+        expect(await verify()).toEqual({
+            success: false,
+            message: "This license key has been disabled.",
+        });
+        expect((await put("enable", ours)).body).toMatchObject({ success: true, uses: 1 });
+        expect((await verify()).uses).toBe(2);
+        const audit = (await w.call(OPERATOR, "listAudit", { action: "licence.gumroad" })).data
+            .entries;
+        expect(audit.map((e: { action: string; actor: string }) => [e.action, e.actor])).toEqual([
+            ["licence.gumroad.enable", "seller:seller@example.com"],
+            ["licence.gumroad.disable", "seller:seller@example.com"],
+            ["licence.gumroad.decrement_uses_count", "seller:seller@example.com"],
+            ["licence.gumroad.decrement_uses_count", "seller:seller@example.com"],
+            ["licence.gumroad.decrement_uses_count", "seller:seller@example.com"],
+            ["licence.gumroad.decrement_uses_count", "seller:seller@example.com"],
+        ]);
+
+        // Enabling leaves a refund in force, as the seller pages do.
+        w.app.db.run("UPDATE orders SET fully_refunded = 1 WHERE ref = $r", { r: ref });
+        expect((await put("disable", ours)).status).toBe(200);
+        expect((await put("enable", ours)).status).toBe(200);
+        expect((await verify()).success).toBe(false);
+
+        // Another product's key, an unknown key, and no product: Gumroad's 404.
+        const missing = {
+            success: false,
+            message: "That license does not exist for the provided product.",
+        };
+        for (const fields of [
+            { ...ours, product_id: "OTHER==" },
+            { ...ours, license_key: "not-a-key" },
+            { license_key: key, access_token: token },
+        ]) {
+            expect(await put("disable", fields)).toMatchObject({ status: 404, body: missing });
+        }
+        expect((await put("disable", ours, {}, "POST")).status).toBe(405);
+    });
+
+    it("refuse calls without a valid token, and slow down guessing", async () => {
+        const w = await world();
+        const { key } = await buy(w);
+        const put = (fields: Record<string, string>) =>
+            w.app.web.handle(
+                new Request(`${BASE}/v2/licenses/disable`, {
+                    method: "PUT",
+                    headers: { "content-type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams(fields).toString(),
+                }),
+                "192.0.2.51",
+            );
+        const fields = { product_id: "1", license_key: key };
+        for (const access_token of ["", "ks_wrong", "sk_test_fakekeyfortests"]) {
+            const res = await put({ ...fields, access_token });
+            expect(res.status).toBe(401);
+            expect(await res.json()).toEqual({
+                success: false,
+                message: "The access token is not valid.",
+            });
+        }
+        let res = await put({ ...fields, access_token: "ks_wrong" });
+        for (let i = 0; i < 120 && res.status === 401; i++)
+            res = await put({ ...fields, access_token: "ks_wrong" });
+        expect(res.status).toBe(429);
+        expect(res.headers.get("retry-after")).toMatch(/^\d+$/);
+        expect(((await res.json()) as Answer).success).toBe(false);
+        const licence = (await w.call(OPERATOR, "listLicences", { q: key })).data.licences[0];
+        expect(licence.status).not.toBe("disabled");
     });
 });
 
