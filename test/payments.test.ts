@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ANON, buy, licenceCall, OPERATOR, world } from "./helpers.ts";
+import {
+    ANON,
+    BASE,
+    Browser,
+    buy,
+    licenceCall,
+    OPERATOR,
+    sellerBrowser,
+    world,
+} from "./helpers.ts";
 
 const licenceCount = (w: Awaited<ReturnType<typeof world>>) =>
     (w.app.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM licences") as { n: number }).n;
@@ -665,5 +674,101 @@ describe("webhooks", () => {
                 )
             ).status,
         ).toBe(201);
+    });
+});
+
+describe("orders as CSV", () => {
+    it("lists every order with exact amounts in the main unit", async () => {
+        const w = await world();
+        // 1. $29.00, then $10.00 of it refunded.
+        const first = await buy(w);
+        await w.deliver(w.stripe.refund(w.stripe.chargeOf(first.session), 1000));
+        // 2. 15% off $29.00 is $4.35 (2900 × 15 / 100 = 435), so Stripe charges $24.65, plus
+        //    $2.03 tax: 2900 − 435 + 203 = 2668.
+        await w.call(OPERATOR, "createDiscount", { code: "SAVE15", value: 15 });
+        const second = await w.checkout({ product: "app", variant: "personal", code: "SAVE15" });
+        await w.deliver(
+            w.stripe.pay(second.session, { email: "b@example.org", name: "B" }, { tax: 203 }),
+        );
+        // 3. Pay what you want, $7.50, by an address that starts like a formula.
+        const third = await w.checkout({ product: "ebook", amount: 750 });
+        await w.deliver(w.stripe.pay(third.session, { email: "=1+2@example.org", name: "C" }));
+        // 4. ¥500: yen have no minor unit.
+        await w.call(OPERATOR, "createProduct", { name: "Yen", slug: "yen", status: "published" });
+        await w.call(OPERATOR, "createVariant", {
+            product: "yen",
+            name: "Default",
+            amount: 500,
+            currency: "jpy",
+        });
+        const fourth = await w.checkout({ product: "yen" });
+        await w.deliver(w.stripe.pay(fourth.session));
+        // 5. A checkout nobody paid.
+        const fifth = await w.checkout({ product: "app", variant: "personal" });
+
+        await w.call(OPERATOR, "createSeller", { email: "seller@example.com" });
+        const token = (
+            await w.call(OPERATOR, "createApiToken", {
+                label: "books",
+                email: "seller@example.com",
+            })
+        ).data.token as string;
+        const get = (
+            query = "",
+            headers: Record<string, string> = { authorization: `Bearer ${token}` },
+        ) =>
+            w.app.web.handle(
+                new Request(`${BASE}/api/orders.csv${query}`, { headers }),
+                "192.0.2.60",
+            );
+        const res = await get();
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+        expect(res.headers.get("content-disposition")).toBe('attachment; filename="orders.csv"');
+        const at = "2026-12-01T12:00:00.000Z";
+        expect((await res.text()).split("\r\n")).toEqual([
+            "order,created_at,paid_at,status,email,product,variant,currency,subtotal,discount,discount_code,tax,total,refunded,source,test_mode",
+            `${first.ref},${at},${at},partially_refunded,buyer@example.org,app,personal,USD,29.00,0.00,,0.00,29.00,10.00,stripe,yes`,
+            `${second.ref},${at},${at},paid,b@example.org,app,personal,USD,29.00,4.35,SAVE15,2.03,26.68,0.00,stripe,yes`,
+            `${third.ref},${at},${at},paid,'=1+2@example.org,ebook,default,USD,7.50,0.00,,0.00,7.50,0.00,stripe,yes`,
+            `${fourth.ref},${at},${at},paid,buyer@example.org,yen,default,JPY,500,0,,0,500,0,stripe,yes`,
+            `${fifth.ref},${at},,pending,,app,personal,USD,29.00,0.00,,0.00,29.00,0.00,stripe,yes`,
+            "",
+        ]);
+        const paid = await get("?status=paid");
+        expect(paid.headers.get("content-disposition")).toBe(
+            'attachment; filename="orders-paid.csv"',
+        );
+        expect(
+            (await paid.text())
+                .split("\r\n")
+                .slice(1, -1)
+                .map((l) => l.split(",")[0]),
+        ).toEqual([first.ref, second.ref, third.ref, fourth.ref]);
+        const audit = (await w.call(OPERATOR, "listAudit", { action: "orders.export" })).data
+            .entries;
+        expect(audit.map((e: { actor: string; detail: string }) => [e.actor, e.detail])).toEqual([
+            ["seller:seller@example.com", JSON.stringify({ orders: 4, status: "paid" })],
+            ["seller:seller@example.com", JSON.stringify({ orders: 5, status: null })],
+        ]);
+    });
+
+    it("is only for sellers, from the orders page or with an API token", async () => {
+        const w = await world();
+        await buy(w);
+        const { b } = await sellerBrowser(w);
+        await b.get("/admin?status=paid");
+        expect(b.lastHtml).toContain('href="/api/orders.csv?status=paid"');
+        const own = await b.get("/api/orders.csv");
+        expect(own.status).toBe(200);
+        expect((await own.text()).split("\r\n")).toHaveLength(3);
+        const anonymous = new Browser(w.app);
+        expect((await anonymous.get("/api/orders.csv")).status).toBe(401);
+        const wrong = await anonymous.request("/api/orders.csv", {
+            headers: { authorization: "Bearer ks_wrong" },
+        });
+        expect(wrong.status).toBe(401);
+        expect((await b.get("/api/orders.csv?status=refunded")).status).toBe(400);
+        expect((await b.request("/api/orders.csv", { method: "POST" })).status).toBe(405);
     });
 });

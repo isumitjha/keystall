@@ -5,14 +5,14 @@ import { localPath, newSecret } from "./auth.ts";
 import type { Principal } from "./core/context.ts";
 import { authorizeDownload } from "./core/delivery.ts";
 import { type GumroadAction, gumroadManage, gumroadVerify, lsLicence } from "./core/licences.ts";
-import { orderByRef, purchasesJson, syncSession } from "./core/orders.ts";
+import { orderByRef, ordersCsv, purchasesJson, syncSession } from "./core/orders.ts";
 import { signIn } from "./core/sellers.ts";
 import { receiveWebhook } from "./core/webhooks.ts";
 import { ApiError } from "./errors.ts";
 import { ipKey } from "./limits.ts";
 import { parseMoney } from "./money.ts";
 import { buildOpenApi } from "./openapi.ts";
-import { BY_NAME, isChange } from "./operations.ts";
+import { BY_NAME, isChange, ORDER_STATUS } from "./operations.ts";
 import * as pages from "./pages.ts";
 import { isStripeId } from "./stripe.ts";
 import { STYLE } from "./style.ts";
@@ -172,6 +172,7 @@ export class Web {
             return new Response(this.openapi, {
                 headers: { "content-type": "application/json; charset=utf-8" },
             });
+        if (path === "/api/orders.csv") return this.ordersCsv(v, method);
         if (path.startsWith("/api/")) return this.apiRequest(v, method, path);
         if (path === "/stripe/webhook")
             return method === "POST" ? this.webhook(v) : notAllowed("POST");
@@ -326,18 +327,10 @@ export class Web {
         if (found === "method") return json(405, { error: "method not allowed" });
         const { op, params } = found;
         const raw: Record<string, unknown> = { ...params };
-        let principal: Principal;
         const auth = v.req.headers.get("authorization");
-        if (auth !== null) {
-            const id = auth.startsWith("Bearer ")
-                ? this.ctx.auth.apiTokenSeller(auth.slice(7).trim())
-                : null;
-            if (id === null)
-                return json(401, { error: "invalid API token" }, { "www-authenticate": "Bearer" });
-            principal = { kind: "seller", sellerId: id, via: "token" };
-        } else {
-            principal = this.seller(v) ?? this.customer(v) ?? { kind: "anonymous" };
-        }
+        const principal = this.apiCaller(v);
+        if (principal === null)
+            return json(401, { error: "invalid API token" }, { "www-authenticate": "Bearer" });
         if (isChange(op)) {
             if (!this.sameOrigin(v))
                 return json(403, { error: "cross-origin requests are not accepted" });
@@ -379,6 +372,35 @@ export class Web {
         }
         const r = await this.api.call(principal, v.ip, op.name, raw);
         return json(r.status, r.data, r.retryAfter ? { "retry-after": String(r.retryAfter) } : {});
+    }
+
+    /** Who calls the API: an API token if one is sent (null if it is wrong), else the session. */
+    private apiCaller(v: Visit): Principal | null {
+        const auth = v.req.headers.get("authorization");
+        if (auth === null) return this.seller(v) ?? this.customer(v) ?? { kind: "anonymous" };
+        const id = auth.startsWith("Bearer ")
+            ? this.ctx.auth.apiTokenSeller(auth.slice(7).trim())
+            : null;
+        return id === null ? null : { kind: "seller", sellerId: id, via: "token" };
+    }
+
+    /** Every order as CSV, for a seller's session or API token: GET /api/orders.csv?status=paid */
+    private ordersCsv(v: Visit, method: string): Response {
+        if (method !== "GET") return notAllowed("GET");
+        const principal = this.apiCaller(v);
+        if (principal === null)
+            return json(401, { error: "invalid API token" }, { "www-authenticate": "Bearer" });
+        const viewer = this.api.viewer(principal, v.ip);
+        if (viewer.seller === null) return json(401, { error: "sign in first" });
+        const status = v.url.searchParams.get("status") || null;
+        if (status !== null && !(ORDER_STATUS as readonly string[]).includes(status))
+            return json(400, { error: `status must be one of ${ORDER_STATUS.join(", ")}` });
+        return new Response(ordersCsv(this.ctx, viewer, status), {
+            headers: {
+                "content-type": "text/csv; charset=utf-8",
+                "content-disposition": `attachment; filename="orders${status ? `-${status}` : ""}.csv"`,
+            },
+        });
     }
 
     // --- Stripe, licences and downloads -----------------------------------------------------

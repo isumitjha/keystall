@@ -15,6 +15,7 @@ import { main } from "../src/cli.ts";
 import { type Client, HttpClient, LocalClient } from "../src/client.ts";
 import { ConfigError, loadConfig } from "../src/config.ts";
 import { McpServer, serveStdio } from "../src/mcp.ts";
+import { decimalMoney } from "../src/money.ts";
 import { clientIp, toRequest, writeResponse } from "../src/node.ts";
 import { formEncode, signWebhook, verifyWebhook } from "../src/stripe.ts";
 import { type Answer, BASE, OPERATOR, world } from "./helpers.ts";
@@ -264,6 +265,25 @@ describe("configuration", () => {
 });
 
 describe("building blocks", () => {
+    it("writes amounts in the main unit exactly, from the smallest unit", () => {
+        for (const [amount, currency, text] of [
+            [0, "usd", "0.00"],
+            [5, "usd", "0.05"],
+            [99, "eur", "0.99"],
+            [100, "usd", "1.00"],
+            [2465, "usd", "24.65"],
+            [99_999_999, "usd", "999999.99"],
+            [0, "jpy", "0"],
+            [500, "jpy", "500"],
+            [99_999_999, "krw", "99999999"],
+        ] as const) {
+            expect(decimalMoney(amount, currency), `${amount} ${currency}`).toBe(text);
+        }
+        for (const bad of [-1, 1.5, Number.NaN, 2 ** 53]) {
+            expect(() => decimalMoney(bad, "usd")).toThrow(/smallest unit/);
+        }
+    });
+
     it("TOTP matches RFC 6238 and codes are single-use", () => {
         // RFC 6238 appendix B: the SHA-1 secret "12345678901234567890" at 59 s is 94287082.
         const key = Buffer.from("12345678901234567890");

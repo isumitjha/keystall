@@ -384,6 +384,7 @@ export function adminOrdersPage(c: Chrome, orders: OrderJson[], status: string):
             </select></div>
             <div><button class="secondary" type="submit">Filter</button></div>
         </form>
+        <p><a href="/api/orders.csv${status ? `?status=${status}` : ""}">Download ${status ? `${status} orders` : "all orders"} as CSV</a></p>
         <h2>Latest</h2>${ordersTable(orders)}`,
         "admin",
         "orders",
